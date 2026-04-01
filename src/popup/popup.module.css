@@ -357,3 +357,10 @@
 .historyDeleteButton:hover .historyDeleteIcon {
   color: var(--color-error);
 }
+
+.birdIcon {
+  width: 16px;
+  height: 16px;
+  color: var(--color-text-dim);
+  flex-shrink: 0;
+}

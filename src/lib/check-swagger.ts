@@ -7,6 +7,12 @@ export type SwaggerStatus =
       type: SwaggerType;
     }
   | {
+      state: 'loading';
+      url: null;
+      error: undefined;
+      type: SwaggerType;
+    }
+  | {
       state: 'success';
       url: string;
       error: null;

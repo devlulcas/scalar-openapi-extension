@@ -1,27 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import {
-  IconAlert,
-  IconCheck,
-  IconChevronRight,
-  IconExtension,
-  IconTrash,
-} from '../components/icons';
+import { IconAlert, IconCheck, IconChevronRight, IconExtension, IconTrash } from '../components/icons';
 import { Loader } from '../components/loader';
 import { checkSwagger, type SwaggerStatus } from '../lib/check-swagger';
-import {
-  addToHistory,
-  extractTitleFromUrl,
-  getHistory,
-  type HistoryItem,
-  removeFromHistory,
-} from '../lib/history';
+import { addToHistory, extractTitleFromUrl, getHistory, type HistoryItem, removeFromHistory } from '../lib/history';
 import css from './popup.module.css';
 
-function useOpenApiSpecStatus({
-  onStatusChange,
-}: {
-  onStatusChange: (status: SwaggerStatus) => void;
-}) {
+function useOpenApiSpecStatus({ onStatusChange }: { onStatusChange: (status: SwaggerStatus) => void }) {
   const [status, setStatus] = useState<SwaggerStatus>(checkSwagger(null));
 
   const changeStatus = useCallback(
@@ -58,12 +42,10 @@ function useOpenApiSpecStatus({
 
         if (!targetTabId) return;
 
-        const response: SwaggerStatus | null = await chrome.runtime.sendMessage(
-          {
-            type: 'GET_OPEN_API_SPEC_STATUS',
-            tabId: targetTabId,
-          },
-        );
+        const response: SwaggerStatus | null = await chrome.runtime.sendMessage({
+          type: 'GET_OPEN_API_SPEC_STATUS',
+          tabId: targetTabId,
+        });
 
         if (response) {
           changeStatus(response);
@@ -95,10 +77,7 @@ function useOpenApiSpecStatus({
 
   // Listen for messages from the background script
   useEffect(() => {
-    const messageListener = (message: {
-      type: string;
-      status: SwaggerStatus;
-    }) => {
+    const messageListener = (message: { type: string; status: SwaggerStatus }) => {
       if (message.type === 'SET_OPEN_API_SPEC_STATUS') {
         changeStatus(message.status);
       }
@@ -148,11 +127,7 @@ function useHistory() {
 }
 
 export function Popup() {
-  const {
-    history,
-    add: addToHistory,
-    remove: removeFromHistory,
-  } = useHistory();
+  const { history, add: addToHistory, remove: removeFromHistory } = useHistory();
 
   const { status } = useOpenApiSpecStatus({
     onStatusChange: (status) => {
@@ -162,32 +137,28 @@ export function Popup() {
     },
   });
 
+  const contentByStatus = {
+    success: (
+      <div className={css.found}>
+        <OpenApiSpecFoundBadge status={status} />
+        <OpenApiReferenceButton status={status} onOpen={addToHistory} />
+      </div>
+    ),
+    error: <NotFound status={status} />,
+    loading: <Loader />,
+    idle: 'Nothing to see here...',
+  } satisfies Record<SwaggerStatus['state'], React.ReactNode>;
+
   return (
     <div className={css.container}>
       <Header />
 
       <main className={css.content}>
-        {status.state === 'success' ? (
-          <div className={css.found}>
-            <OpenApiSpecFoundBadge status={status} />
-            <OpenApiReferenceButton status={status} onOpen={addToHistory} />
-          </div>
-        ) : status.state === 'error' ? (
-          <NotFound status={status} />
-        ) : (
-          <Loader />
-        )}
-
+        {contentByStatus[status.state]}
         <EnterSpecUrlManually onOpen={addToHistory} />
       </main>
 
-      {history.length > 0 && (
-        <History
-          items={history}
-          onRemove={removeFromHistory}
-          onOpen={addToHistory}
-        />
-      )}
+      {history.length > 0 && <History items={history} onRemove={removeFromHistory} onOpen={addToHistory} />}
 
       <Footer />
     </div>
@@ -209,27 +180,15 @@ function OpenApiSpecFoundBadge({ status }: { status: SwaggerStatus }) {
   return (
     <div className={css.badge}>
       <IconCheck className={css.checkIcon} />
-      <span>
-        {status.type === 'swagger'
-          ? 'OpenAPI spec detected'
-          : 'API documentation detected'}
-      </span>
+      <span>{status.type === 'swagger' ? 'OpenAPI spec detected' : 'API documentation detected'}</span>
     </div>
   );
 }
 
-function OpenApiReferenceButton({
-  status,
-  onOpen,
-}: {
-  status: SwaggerStatus;
-  onOpen: (url: string, title?: string) => void;
-}) {
+function OpenApiReferenceButton({ status, onOpen }: { status: SwaggerStatus; onOpen: (url: string, title?: string) => void }) {
   const handleOpenViewer = () => {
     if (!status.url) return;
-    const viewerUrl = chrome.runtime.getURL(
-      `viewer.html?url=${encodeURIComponent(status.url)}`,
-    );
+    const viewerUrl = chrome.runtime.getURL(`viewer.html?url=${encodeURIComponent(status.url)}`);
     onOpen(status.url);
     chrome.tabs.create({ url: viewerUrl });
   };
@@ -237,16 +196,8 @@ function OpenApiReferenceButton({
   return (
     <>
       <p className={css.url}>{status.url}</p>
-      {status.type === 'index' && (
-        <p className={css.url}>
-          Search the API documentation for the "Open in Scalar" button
-        </p>
-      )}
-      <button
-        type="button"
-        onClick={handleOpenViewer}
-        className={css.primaryButton}
-      >
+      {status.type === 'index' && <p className={css.url}>Search the API documentation for the "Open in Scalar" button</p>}
+      <button type="button" onClick={handleOpenViewer} className={css.primaryButton}>
         Open API Reference
       </button>
     </>
@@ -258,9 +209,7 @@ function NotFound({ status }: { status: SwaggerStatus }) {
     if (!status.url) return;
     const newStatus = checkSwagger(status.url);
     if (newStatus.state !== 'success') return;
-    const viewerUrl = chrome.runtime.getURL(
-      `viewer.html?url=${encodeURIComponent(newStatus.url)}`,
-    );
+    const viewerUrl = chrome.runtime.getURL(`viewer.html?url=${encodeURIComponent(newStatus.url)}`);
     chrome.tabs.create({ url: viewerUrl });
   };
 
@@ -273,11 +222,7 @@ function NotFound({ status }: { status: SwaggerStatus }) {
       <p className={css.hint}>{status.error}</p>
 
       {status.url && (
-        <button
-          type="button"
-          onClick={handleManualCheck}
-          className={css.secondaryButton}
-        >
+        <button type="button" onClick={handleManualCheck} className={css.secondaryButton}>
           Try anyway
         </button>
       )}
@@ -285,11 +230,7 @@ function NotFound({ status }: { status: SwaggerStatus }) {
   );
 }
 
-function EnterSpecUrlManually({
-  onOpen,
-}: {
-  onOpen: (url: string, title?: string) => void;
-}) {
+function EnterSpecUrlManually({ onOpen }: { onOpen: (url: string, title?: string) => void }) {
   const [isManualOpen, setIsManualOpen] = useState(false);
   const [manualUrl, setManualUrl] = useState('');
 
@@ -297,36 +238,20 @@ function EnterSpecUrlManually({
     e.preventDefault();
     if (!manualUrl.trim()) return;
     const url = manualUrl.trim();
-    const viewerUrl = chrome.runtime.getURL(
-      `viewer.html?url=${encodeURIComponent(url)}`,
-    );
+    const viewerUrl = chrome.runtime.getURL(`viewer.html?url=${encodeURIComponent(url)}`);
     onOpen(url);
     chrome.tabs.create({ url: viewerUrl });
   };
 
   return (
-    <details
-      className={css.details}
-      open={isManualOpen}
-      onToggle={(e) => setIsManualOpen(e.currentTarget.open)}
-    >
+    <details className={css.details} open={isManualOpen} onToggle={(e) => setIsManualOpen(e.currentTarget.open)}>
       <summary className={css.summary}>
         <IconChevronRight className={css.chevron} data-open={isManualOpen} />
         <span>Enter spec URL manually</span>
       </summary>
       <form className={css.detailsContent} onSubmit={handleOpenManualUrl}>
-        <input
-          type="url"
-          className={css.input}
-          placeholder="https://example.com/openapi.json"
-          value={manualUrl}
-          onChange={(e) => setManualUrl(e.target.value)}
-        />
-        <button
-          type="submit"
-          className={css.primaryButton}
-          disabled={!manualUrl.trim()}
-        >
+        <input type="url" className={css.input} placeholder="https://example.com/openapi.json" value={manualUrl} onChange={(e) => setManualUrl(e.target.value)} />
+        <button type="submit" className={css.primaryButton} disabled={!manualUrl.trim()}>
           Open in Viewer
         </button>
       </form>
@@ -334,19 +259,9 @@ function EnterSpecUrlManually({
   );
 }
 
-function History({
-  items,
-  onRemove,
-  onOpen,
-}: {
-  items: HistoryItem[];
-  onRemove: (url: string) => void;
-  onOpen: (url: string, title?: string) => void;
-}) {
+function History({ items, onRemove, onOpen }: { items: HistoryItem[]; onRemove: (url: string) => void; onOpen: (url: string, title?: string) => void }) {
   const handleOpen = (item: HistoryItem) => {
-    const viewerUrl = chrome.runtime.getURL(
-      `viewer.html?url=${encodeURIComponent(item.url)}`,
-    );
+    const viewerUrl = chrome.runtime.getURL(`viewer.html?url=${encodeURIComponent(item.url)}`);
     onOpen(item.url, item.title);
     chrome.tabs.create({ url: viewerUrl });
   };
@@ -362,20 +277,11 @@ function History({
       <ul className={css.historyList}>
         {items.map((item) => (
           <li key={item.url} className={css.historyItem}>
-            <button
-              type="button"
-              className={css.historyButton}
-              onClick={() => handleOpen(item)}
-            >
+            <button type="button" className={css.historyButton} onClick={() => handleOpen(item)}>
               <span className={css.historyItemTitle}>{item.title}</span>
               <span className={css.historyItemUrl}>{item.url}</span>
             </button>
-            <button
-              type="button"
-              className={css.historyDeleteButton}
-              onClick={(e) => handleRemove(e, item.url)}
-              aria-label="Remove from history"
-            >
+            <button type="button" className={css.historyDeleteButton} onClick={(e) => handleRemove(e, item.url)} aria-label="Remove from history">
               <IconTrash className={css.historyDeleteIcon} />
             </button>
           </li>
@@ -391,6 +297,31 @@ function Footer() {
       <span>Powered by</span>
       <a href="https://scalar.com" target="_blank" rel="noopener noreferrer">
         Scalar
+      </a>
+
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={css.birdIcon}
+      >
+        <title>Bird</title>
+        <path d="M16 7h.01" />
+        <path d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20" />
+        <path d="m20 7 2 .5-2 .5" />
+        <path d="M10 18v3" />
+        <path d="M14 17.75V21" />
+        <path d="M7 18a6 6 0 0 0 3.84-10.61" />
+      </svg>
+
+      <a href="https://github.com/devlulcas" target="_blank" rel="noopener noreferrer">
+        @devlulcas
       </a>
     </footer>
   );
