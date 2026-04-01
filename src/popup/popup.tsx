@@ -17,10 +17,15 @@ import {
 } from '../lib/history';
 import css from './popup.module.css';
 
-function useOpenApiSpecStatus({ onStatusChange }: { onStatusChange: (status: SwaggerStatus) => void }) {
+function useOpenApiSpecStatus({
+  onStatusChange,
+}: {
+  onStatusChange: (status: SwaggerStatus) => void;
+}) {
   const [status, setStatus] = useState<SwaggerStatus>(checkSwagger(null));
 
-  const changeStatus = useCallback((status: SwaggerStatus) => {
+  const changeStatus = useCallback(
+    (status: SwaggerStatus) => {
       setStatus((prev) => {
         if (status.state === 'success' && status.url !== prev.url) {
           onStatusChange(status);
@@ -33,35 +38,42 @@ function useOpenApiSpecStatus({ onStatusChange }: { onStatusChange: (status: Swa
         }
 
         return status;
-      } );
-  }, [onStatusChange]);
-
-  const fetchStatus = useCallback(async (tabId?: number) => {
-    try {
-      let targetTabId = tabId;
-
-      if (!targetTabId) {
-        const [tab] = await chrome.tabs.query({
-          active: true,
-          currentWindow: true,
-        });
-        targetTabId = tab?.id;
-      }
-
-      if (!targetTabId) return;
-
-      const response: SwaggerStatus | null = await chrome.runtime.sendMessage({
-        type: 'GET_OPEN_API_SPEC_STATUS',
-        tabId: targetTabId,
       });
+    },
+    [onStatusChange],
+  );
 
-      if (response) {
-        changeStatus(response);
+  const fetchStatus = useCallback(
+    async (tabId?: number) => {
+      try {
+        let targetTabId = tabId;
+
+        if (!targetTabId) {
+          const [tab] = await chrome.tabs.query({
+            active: true,
+            currentWindow: true,
+          });
+          targetTabId = tab?.id;
+        }
+
+        if (!targetTabId) return;
+
+        const response: SwaggerStatus | null = await chrome.runtime.sendMessage(
+          {
+            type: 'GET_OPEN_API_SPEC_STATUS',
+            tabId: targetTabId,
+          },
+        );
+
+        if (response) {
+          changeStatus(response);
+        }
+      } catch {
+        // Ignore errors - background might not have status yet
       }
-    } catch {
-      // Ignore errors - background might not have status yet
-    }
-  }, [changeStatus]);
+    },
+    [changeStatus],
+  );
 
   // Fetch status when popup opens
   useEffect(() => {
@@ -70,7 +82,7 @@ function useOpenApiSpecStatus({ onStatusChange }: { onStatusChange: (status: Swa
 
   // Refetch when user switches tabs
   useEffect(() => {
-    const handleTabActivated = (activeInfo: chrome.tabs.TabActiveInfo) => {
+    const handleTabActivated = (activeInfo: chrome.tabs.OnActivatedInfo) => {
       fetchStatus(activeInfo.tabId);
     };
 

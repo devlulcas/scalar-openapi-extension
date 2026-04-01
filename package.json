@@ -1,6 +1,6 @@
 {
   "name": "scalar-openapi-extension",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,21 +8,22 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "biome check",
-    "lint:fix": "biome check --write"
+    "lint:fix": "biome check --write",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@scalar/api-reference-react": "^0.8.22",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "@scalar/api-reference-react": "^0.9.18",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.3.11",
-    "@types/chrome": "^0.0.287",
-    "@types/react": "^18.3.18",
-    "@types/react-dom": "^18.3.5",
-    "@vitejs/plugin-react": "^4.3.4",
+    "@biomejs/biome": "2.4.10",
+    "@types/chrome": "^0.1.38",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.1",
     "prettier": "^3.7.4",
-    "typescript": "^5.7.3",
-    "vite": "^6.0.7"
+    "typescript": "^6.0.2",
+    "vite": "^8.0.3"
   }
 }

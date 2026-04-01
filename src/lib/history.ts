@@ -8,7 +8,10 @@ const STORAGE_KEY = 'openapi-history';
 
 export async function getHistory(): Promise<HistoryItem[]> {
   const result = await chrome.storage.local.get(STORAGE_KEY);
-  return result[STORAGE_KEY] ?? [];
+
+  const filtered = result[STORAGE_KEY];
+
+  return Array.isArray(filtered) ? filtered : [];
 }
 
 export async function addToHistory(url: string, title: string): Promise<void> {
